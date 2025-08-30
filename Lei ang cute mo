@@ -1,0 +1,112 @@
+--// StarterGui ScreenGui Example
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+-- Create ScreenGui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MakuScriptsGui"
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 300, 0, 180)
+frame.Position = UDim2.new(0.5, -150, 0.5, -90)
+frame.BackgroundColor3 = Color3.fromRGB(50, 0, 0)
+frame.BorderSizePixel = 0
+frame.Active = true -- Important for dragging
+frame.Draggable = true -- Old Roblox property (still works in some cases)
+frame.Parent = screenGui
+
+-- Title
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+title.Text = "MakuScripts"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextScaled = true
+title.Parent = frame
+
+-- Input Box (to type player name)
+local nameBox = Instance.new("TextBox")
+nameBox.Size = UDim2.new(1, -20, 0, 30)
+nameBox.Position = UDim2.new(0, 10, 0, 50)
+nameBox.BackgroundColor3 = Color3.fromRGB(80, 0, 0)
+nameBox.Text = "Type player name..."
+nameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+nameBox.TextScaled = true
+nameBox.ClearTextOnFocus = true
+nameBox.Parent = frame
+
+-- Display Label (shows "Player: <name>")
+local playerLabel = Instance.new("TextLabel")
+playerLabel.Size = UDim2.new(1, -20, 0, 30)
+playerLabel.Position = UDim2.new(0, 10, 0, 85)
+playerLabel.BackgroundColor3 = Color3.fromRGB(100, 0, 0)
+playerLabel.Text = "Player: (none)"
+playerLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+playerLabel.TextScaled = true
+playerLabel.Parent = frame
+
+-- Freeze Button
+local freezeBtn = Instance.new("TextButton")
+freezeBtn.Size = UDim2.new(1, -20, 0, 40)
+freezeBtn.Position = UDim2.new(0, 10, 0, 125)
+freezeBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+freezeBtn.Text = "Freeze Trade: OFF"
+freezeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+freezeBtn.TextScaled = true
+freezeBtn.Parent = frame
+
+-- Toggle Function
+local frozen = false
+freezeBtn.MouseButton1Click:Connect(function()
+	playerLabel.Text = "Player: " .. (nameBox.Text ~= "" and nameBox.Text or "(none)")
+	frozen = not frozen
+	if frozen then
+		freezeBtn.Text = "Freeze Trade: ON"
+	else
+		freezeBtn.Text = "Freeze Trade: OFF"
+	end
+	print("Selected player:", nameBox.Text)
+end)
+
+--[[ 
+✅ Draggable Fix for newer Roblox (mobile + PC)
+(The Draggable property can be deprecated, so we add custom dragging)
+]]
+local UserInputService = game:GetService("UserInputService")
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	frame.Position = UDim2.new(
+		startPos.X.Scale, startPos.X.Offset + delta.X,
+		startPos.Y.Scale, startPos.Y.Offset + delta.Y
+	)
+end
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = frame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+frame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
